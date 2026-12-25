@@ -16,6 +16,19 @@ export class SpectraCli {
     return vscode.workspace.getConfiguration("spectra").get<string>("cliPath", "spectra");
   }
 
+  /** VS Code (Electron) kendi süreç ortamına GDK_BACKEND=wayland gibi değişkenler enjekte eder.
+   * Bunları temizleyerek `spectra dev`'in normal terminaldekiyle birebir aynı pencere davranışıyla çalışmasını sağlarız. */
+  private cleanEnv(): NodeJS.ProcessEnv {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.GDK_BACKEND;
+    delete env.ELECTRON_RUN_AS_NODE;
+    delete env.CHROME_DESKTOP;
+    if (env.ORIGINAL_XDG_CURRENT_DESKTOP) {
+      env.XDG_CURRENT_DESKTOP = env.ORIGINAL_XDG_CURRENT_DESKTOP;
+    }
+    return env;
+  }
+
   get devRunning(): boolean {
     return this.devProc !== null;
   }
@@ -27,7 +40,7 @@ export class SpectraCli {
     const inspect = vscode.workspace.getConfiguration("spectra").get<boolean>("prism.inspectOnStart", true);
     const args = inspect ? ["dev", "--inspect"] : ["dev"];
     this.output.appendLine(`$ ${this.cliPath()} ${args.join(" ")}`);
-    const proc = cp.spawn(this.cliPath(), args, { cwd: this.root, shell: true });
+    const proc = cp.spawn(this.cliPath(), args, { cwd: this.root, shell: true, env: this.cleanEnv() });
     this.devProc = proc;
     this.onDevStateChanged.fire(true);
     proc.stdout?.on("data", (d) => this.output.append(d.toString()));
@@ -57,7 +70,7 @@ export class SpectraCli {
     this.output.show(true);
     this.output.appendLine(`$ ${this.cliPath()} ${args.join(" ")}`);
     return new Promise((resolve) => {
-      const proc = cp.spawn(this.cliPath(), args, { cwd: this.root, shell: true });
+      const proc = cp.spawn(this.cliPath(), args, { cwd: this.root, shell: true, env: this.cleanEnv() });
       proc.stdout?.on("data", (d) => this.output.append(d.toString()));
       proc.stderr?.on("data", (d) => this.output.append(d.toString()));
       proc.on("exit", (code) => {
@@ -75,7 +88,7 @@ export class SpectraCli {
   /** Tek seferlik bir alt komutu sessizce çalıştırıp stdout/stderr yakalar (UI panelleri için). */
   async execCapture(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
     return new Promise((resolve) => {
-      const proc = cp.spawn(this.cliPath(), args, { cwd: this.root, shell: true });
+      const proc = cp.spawn(this.cliPath(), args, { cwd: this.root, shell: true, env: this.cleanEnv() });
       let stdout = "";
       let stderr = "";
       proc.stdout?.on("data", (d) => { stdout += d.toString(); });

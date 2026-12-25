@@ -2,7 +2,7 @@
   "name": "spectra-devkit",
   "displayName": "Spectra",
   "description": "Spectra masaüstü framework'ü için editör içi araç motoru: görsel ayarlar, Debug/Release derleme, Başlat/Durdur, IntelliSense, Git/CI.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "GPL-3.0-only",
   "publisher": "spectra",
   "engines": {
@@ -55,7 +55,13 @@
       },
       {
         "command": "spectra.setProfile",
-        "title": "Spectra: Derleme profili seç…"
+        "title": "Spectra: Derleme profili seç…",
+        "icon": "$(layers)"
+      },
+      {
+        "command": "spectra.buildCurrentProfile",
+        "title": "Spectra: Derle (Aktif Profil)",
+        "icon": "$(package)"
       },
       {
         "command": "spectra.newProject",
@@ -75,7 +81,8 @@
       },
       {
         "command": "spectra.prismOpenPanel",
-        "title": "Spectra Prism: Canlı Paneli Aç"
+        "title": "Spectra Prism: Canlı Paneli Aç",
+        "icon": "$(pulse)"
       },
       {
         "command": "spectra.prismShow",
@@ -153,6 +160,58 @@
           "when": "spectra.hasProject"
         }
       ],
+      "editor/title": [
+        {
+          "command": "spectra.start",
+          "when": "spectra.hasProject && !spectra.devRunning",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spectra.stop",
+          "when": "spectra.hasProject && spectra.devRunning",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spectra.buildCurrentProfile",
+          "when": "spectra.hasProject",
+          "group": "navigation@2"
+        },
+        {
+          "command": "spectra.setProfile",
+          "when": "spectra.hasProject",
+          "group": "navigation@3"
+        },
+        {
+          "command": "spectra.prismOpenPanel",
+          "when": "spectra.hasProject",
+          "group": "navigation@4"
+        },
+        {
+          "command": "spectra.openModules",
+          "when": "spectra.hasProject",
+          "group": "navigation@5"
+        },
+        {
+          "command": "spectra.openSettings",
+          "when": "spectra.hasProject",
+          "group": "navigation@6"
+        },
+        {
+          "command": "spectra.runTypegen",
+          "when": "spectra.hasProject",
+          "group": "spectra@1"
+        },
+        {
+          "command": "spectra.runDoctor",
+          "when": "spectra.hasProject",
+          "group": "spectra@2"
+        },
+        {
+          "command": "spectra.runCi",
+          "when": "spectra.hasProject",
+          "group": "spectra@3"
+        }
+      ],
       "explorer/context": [
         {
           "command": "spectra.openSettings",
@@ -188,6 +247,11 @@
           "type": "boolean",
           "default": true,
           "description": "'Başlat' (spectra dev) Prism'i de açsın (`--inspect`). Anomaliler Problems paneline düşer."
+        },
+        "spectra.showStatusBar": {
+          "type": "boolean",
+          "default": false,
+          "description": "Alt durum çubuğunda da Spectra kısayollarını göster (varsayılan: kapalı, tuşlar üst araç çubuğundadır)."
         }
       }
     }

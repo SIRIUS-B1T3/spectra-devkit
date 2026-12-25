@@ -33,7 +33,9 @@ function setupProject(context: vscode.ExtensionContext, root: string): void {
   const defaultProfile = vscode.workspace.getConfiguration("spectra").get<Profile>("defaultProfile", "debug");
   statusBar = new SpectraStatusBar(defaultProfile);
   context.subscriptions.push(statusBar);
-  statusBar.show();
+  if (vscode.workspace.getConfiguration("spectra").get<boolean>("showStatusBar", false)) {
+    statusBar.show();
+  }
   cli.onDevRunningChanged((running) => {
     statusBar!.setDevRunning(running);
     vscode.commands.executeCommand("setContext", "spectra.devRunning", running);
