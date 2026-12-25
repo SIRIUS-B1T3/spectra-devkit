@@ -2,7 +2,7 @@
   "name": "spectra-devkit",
   "displayName": "Spectra",
   "description": "Spectra masaüstü framework'ü için editör içi araç motoru: görsel ayarlar, Debug/Release derleme, Başlat/Durdur, IntelliSense, Git/CI.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "GPL-3.0-only",
   "publisher": "spectra",
   "engines": {
@@ -47,6 +47,11 @@
         "command": "spectra.openSettings",
         "title": "Spectra: Ayarlar…",
         "icon": "$(gear)"
+      },
+      {
+        "command": "spectra.openModules",
+        "title": "Spectra: Modül Yöneticisi (NuGet)",
+        "icon": "$(extensions)"
       },
       {
         "command": "spectra.setProfile",
@@ -109,6 +114,10 @@
         },
         {
           "command": "spectra.openSettings",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.openModules",
           "when": "spectra.hasProject"
         },
         {

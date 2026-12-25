@@ -2,6 +2,7 @@ import * as cp from "child_process";
 import * as vscode from "vscode";
 import { SpectraCli } from "./cli";
 import { findProjectRoot, readConfig, setPath, writeConfig } from "./project";
+import { ModulesPanel } from "./modulesPanel";
 import { PrismBridge } from "./prism";
 import { PrismPanel } from "./prismPanel";
 import { ensureSchema } from "./schema";
@@ -51,6 +52,7 @@ function setupProject(context: vscode.ExtensionContext, root: string): void {
     vscode.commands.registerCommand("spectra.start", () => cli!.start()),
     vscode.commands.registerCommand("spectra.stop", () => cli!.stop()),
     vscode.commands.registerCommand("spectra.openSettings", () => SpectraSettingsPanel.show(context.extensionUri, root, cli!)),
+    vscode.commands.registerCommand("spectra.openModules", () => ModulesPanel.show(context.extensionUri, root, cli!)),
     vscode.commands.registerCommand("spectra.setProfile", async () => {
       const pick = await vscode.window.showQuickPick(
         [{ label: "Debug", description: "window.devtools_in_prod = true", value: "debug" as Profile },

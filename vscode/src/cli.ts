@@ -72,6 +72,19 @@ export class SpectraCli {
     });
   }
 
+  /** Tek seferlik bir alt komutu sessizce çalıştırıp stdout/stderr yakalar (UI panelleri için). */
+  async execCapture(args: string[]): Promise<{ code: number; stdout: string; stderr: string }> {
+    return new Promise((resolve) => {
+      const proc = cp.spawn(this.cliPath(), args, { cwd: this.root, shell: true });
+      let stdout = "";
+      let stderr = "";
+      proc.stdout?.on("data", (d) => { stdout += d.toString(); });
+      proc.stderr?.on("data", (d) => { stderr += d.toString(); });
+      proc.on("exit", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+      proc.on("error", (err) => resolve({ code: 1, stdout, stderr: err.message }));
+    });
+  }
+
   dispose(): void {
     this.stop();
     this.output.dispose();

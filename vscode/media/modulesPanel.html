@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spectra: Modül Yöneticisi</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: var(--vscode-editor-background, #1e1e1e);
+      --fg: var(--vscode-editor-foreground, #d4d4d4);
+      --muted: var(--vscode-descriptionForeground, #8c8c8c);
+      --border: var(--vscode-panel-border, #333);
+      --card: var(--vscode-sideBar-background, #252526);
+      --accent: var(--vscode-button-background, #0e639c);
+      --accent-fg: var(--vscode-button-foreground, #fff);
+      --danger: #c74e39;
+      --ok: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font-family: var(--vscode-font-family, system-ui, sans-serif); font-size: 13px; }
+    .top { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    input[type="search"] {
+      flex: 1; min-width: 220px; padding: 6px 10px; border-radius: 4px;
+      border: 1px solid var(--border); background: var(--vscode-input-background, #2d2d30); color: var(--fg);
+    }
+    button {
+      padding: 6px 12px; border: 1px solid var(--border); border-radius: 4px;
+      background: var(--card); color: var(--fg); cursor: pointer; font-size: 12px;
+    }
+    button.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+    button.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .tab { padding: 6px 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); }
+    .tab.active { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+    .status { min-height: 20px; margin-bottom: 10px; font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+    .status.err { color: var(--danger); }
+    .status.ok { color: var(--ok); }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card);
+    }
+    .meta { flex: 1; min-width: 0; }
+    .title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+    .badge { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border); color: var(--muted); font-weight: 500; }
+    .badge.inst { border-color: var(--ok); color: var(--ok); }
+    .badge.upd { border-color: #d29922; color: #d29922; }
+    .desc { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .empty { padding: 24px; text-align: center; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <input id="q" type="search" placeholder="Modül ara (örn. crypto, settings, markdown, net)..." />
+    <button id="btnRefresh">Yenile</button>
+    <button id="btnRestore">Geri Yükle</button>
+    <button id="btnVerify">Doğrula</button>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="browse">Gözat (<span id="cBrowse">0</span>)</div>
+    <div class="tab" data-tab="installed">Kurulu (<span id="cInstalled">0</span>)</div>
+    <div class="tab" data-tab="outdated">Güncellemeler (<span id="cOutdated">0</span>)</div>
+  </div>
+  <div id="status" class="status"></div>
+  <div id="list" class="list"></div>
+
+  <script>
+    const vscode = acquireVsCodeApi();
+    let state = { available: [], installed: [], outdated: [] };
+    let activeTab = "browse";
+    let timer = null;
+
+    const $ = (id) => document.getElementById(id);
+    const qInput = $("q");
+
+    function setStatus(text, cls = "") {
+      const el = $("status");
+      el.textContent = text || "";
+      el.className = "status" + (cls ? " " + cls : "");
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function render() {
+      const instMap = new Map(state.installed.map((x) => [x.id, x]));
+      const outMap = new Map(state.outdated.map((x) => [x.id, x]));
+      $("cBrowse").textContent = state.available.length;
+      $("cInstalled").textContent = state.installed.length;
+      $("cOutdated").textContent = state.outdated.length;
+
+      let rows = [];
+      if (activeTab === "browse") {
+        rows = state.available;
+      } else if (activeTab === "installed") {
+        rows = state.installed.map((x) => {
+          const av = state.available.find((a) => a.id === x.id);
+          return { id: x.id, latest: av ? av.latest : x.version, description: av ? av.description : (x.source || "") };
+        });
+      } else {
+        rows = state.outdated.map((x) => {
+          const av = state.available.find((a) => a.id === x.id);
+          return { id: x.id, latest: x.latest, description: av ? av.description : `${x.current} -> ${x.latest}` };
+        });
+      }
+
+      const list = $("list");
+      if (!rows.length) {
+        list.innerHTML = '<div class="empty">Gösterilecek modül yok.</div>';
+        return;
+      }
+
+      list.innerHTML = rows.map((m) => {
+        const inst = instMap.get(m.id);
+        const upd = outMap.get(m.id);
+        const badges = [];
+        if (m.latest) badges.push(`<span class="badge">v${esc(m.latest)}</span>`);
+        if (inst) badges.push(`<span class="badge inst">kurulu: v${esc(inst.version)}</span>`);
+        if (upd) badges.push(`<span class="badge upd">güncelleme: v${esc(upd.latest)}</span>`);
+        let btns = "";
+        if (!inst) {
+          btns = `<button class="primary" data-act="add" data-id="${esc(m.id)}" data-ver="${esc(m.latest)}">Kur</button>`;
+        } else {
+          if (upd) btns += `<button class="primary" data-act="add" data-id="${esc(m.id)}" data-ver="${esc(upd.latest)}">Güncelle</button>`;
+          btns += `<button class="danger" data-act="remove" data-id="${esc(m.id)}">Kaldır</button>`;
+        }
+        return `<div class="card">
+          <div class="meta">
+            <div class="title">${esc(m.id)} ${badges.join(" ")}</div>
+            <div class="desc">${esc(m.description)}</div>
+          </div>
+          <div class="actions">${btns}</div>
+        </div>`;
+      }).join("");
+    }
+
+    $("list").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn) return;
+      vscode.postMessage({
+        type: btn.dataset.act,
+        id: btn.dataset.id,
+        version: btn.dataset.ver || "",
+        query: qInput.value.trim(),
+      });
+    });
+
+    document.querySelectorAll(".tab").forEach((el) => {
+      el.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        el.classList.add("active");
+        activeTab = el.dataset.tab;
+        render();
+      });
+    });
+
+    qInput.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => vscode.postMessage({ type: "refresh", query: qInput.value.trim() }), 250);
+    });
+    $("btnRefresh").addEventListener("click", () => vscode.postMessage({ type: "refresh", query: qInput.value.trim() }));
+    $("btnRestore").addEventListener("click", () => vscode.postMessage({ type: "restore", query: qInput.value.trim() }));
+    $("btnVerify").addEventListener("click", () => vscode.postMessage({ type: "verify" }));
+
+    window.addEventListener("message", (ev) => {
+      const m = ev.data;
+      if (m.type === "busy") setStatus(m.text);
+      else if (m.type === "error") setStatus(m.text, "err");
+      else if (m.type === "notice") setStatus(m.text, "ok");
+      else if (m.type === "data") {
+        state = { available: m.available || [], installed: m.installed || [], outdated: m.outdated || [] };
+        setStatus(m.error || "", m.error ? "err" : "");
+        render();
+      }
+    });
+  </script>
+</body>
+</html>
