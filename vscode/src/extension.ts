@@ -33,6 +33,7 @@ function setupProject(context: vscode.ExtensionContext, root: string): void {
   const defaultProfile = vscode.workspace.getConfiguration("spectra").get<Profile>("defaultProfile", "debug");
   statusBar = new SpectraStatusBar(defaultProfile);
   context.subscriptions.push(statusBar);
+  vscode.commands.executeCommand("setContext", "spectra.profile", defaultProfile);
   if (vscode.workspace.getConfiguration("spectra").get<boolean>("showStatusBar", false)) {
     statusBar.show();
   }
@@ -56,17 +57,22 @@ function setupProject(context: vscode.ExtensionContext, root: string): void {
     vscode.commands.registerCommand("spectra.openSettings", () => SpectraSettingsPanel.show(context.extensionUri, root, cli!)),
     vscode.commands.registerCommand("spectra.openModules", () => ModulesPanel.show(context.extensionUri, root, cli!)),
     vscode.commands.registerCommand("spectra.setProfile", async () => {
+      const cur = statusBar!.profile;
       const pick = await vscode.window.showQuickPick(
-        [{ label: "Debug", description: "window.devtools_in_prod = true", value: "debug" as Profile },
-         { label: "Release", description: "window.devtools_in_prod = false", value: "release" as Profile }],
-        { placeHolder: "Derleme profili seçin" }
+        [{ label: "Debug", description: cur === "debug" ? "(aktif) window.devtools_in_prod = true" : "window.devtools_in_prod = true", value: "debug" as Profile },
+         { label: "Release", description: cur === "release" ? "(aktif) window.devtools_in_prod = false" : "window.devtools_in_prod = false", value: "release" as Profile }],
+        { placeHolder: `Derleme profili seçin (aktif: ${cur === "debug" ? "Debug" : "Release"})` }
       );
       if (!pick) return;
       statusBar!.setProfile(pick.value);
+      vscode.commands.executeCommand("setContext", "spectra.profile", pick.value);
       applyProfile(root, pick.value);
+      vscode.window.showInformationMessage(`Spectra derleme profili: ${pick.label}`);
     }),
-    vscode.commands.registerCommand("spectra.buildDebug", () => { statusBar!.setProfile("debug"); applyProfile(root, "debug"); build(); }),
-    vscode.commands.registerCommand("spectra.buildRelease", () => { statusBar!.setProfile("release"); applyProfile(root, "release"); build(); }),
+    vscode.commands.registerCommand("spectra.setProfileDebug", () => vscode.commands.executeCommand("spectra.setProfile")),
+    vscode.commands.registerCommand("spectra.setProfileRelease", () => vscode.commands.executeCommand("spectra.setProfile")),
+    vscode.commands.registerCommand("spectra.buildDebug", () => { statusBar!.setProfile("debug"); vscode.commands.executeCommand("setContext", "spectra.profile", "debug"); applyProfile(root, "debug"); build(); }),
+    vscode.commands.registerCommand("spectra.buildRelease", () => { statusBar!.setProfile("release"); vscode.commands.executeCommand("setContext", "spectra.profile", "release"); applyProfile(root, "release"); build(); }),
     vscode.commands.registerCommand("spectra.buildCurrentProfile", () => { applyProfile(root, statusBar!.profile); build(); }),
     vscode.commands.registerCommand("spectra.runCi", () => cli!.run(["ci", "github"], "ci")),
     vscode.commands.registerCommand("spectra.runTypegen", () => cli!.run(["typegen"], "typegen")),

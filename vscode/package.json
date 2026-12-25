@@ -2,7 +2,7 @@
   "name": "spectra-devkit",
   "displayName": "Spectra",
   "description": "Spectra masaüstü framework'ü için editör içi araç motoru: görsel ayarlar, Debug/Release derleme, Başlat/Durdur, IntelliSense, Git/CI.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "GPL-3.0-only",
   "publisher": "spectra",
   "engines": {
@@ -57,6 +57,16 @@
         "command": "spectra.setProfile",
         "title": "Spectra: Derleme profili seç…",
         "icon": "$(layers)"
+      },
+      {
+        "command": "spectra.setProfileDebug",
+        "title": "Spectra Profil: Debug (Değiştir…)",
+        "icon": "$(bug)"
+      },
+      {
+        "command": "spectra.setProfileRelease",
+        "title": "Spectra Profil: Release (Değiştir…)",
+        "icon": "$(rocket)"
       },
       {
         "command": "spectra.buildCurrentProfile",
@@ -177,8 +187,13 @@
           "group": "navigation@2"
         },
         {
-          "command": "spectra.setProfile",
-          "when": "spectra.hasProject",
+          "command": "spectra.setProfileDebug",
+          "when": "spectra.hasProject && spectra.profile != 'release'",
+          "group": "navigation@3"
+        },
+        {
+          "command": "spectra.setProfileRelease",
+          "when": "spectra.hasProject && spectra.profile == 'release'",
           "group": "navigation@3"
         },
         {

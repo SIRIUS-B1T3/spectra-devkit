@@ -39,7 +39,9 @@ export class PrismBridge implements vscode.Disposable {
   constructor(private readonly root: string) {
     this.status.command = "spectra.prismOpenPanel";
     this.setStatus("kapalı", "Prism bağlı değil — `spectra dev --inspect` ile başlatın");
-    this.status.show();
+    if (vscode.workspace.getConfiguration("spectra").get<boolean>("showStatusBar", false)) {
+      this.status.show();
+    }
     const sessionFile = path.join(root, ".prism", "session.json");
     this.watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, ".prism/session.json"));
     this.watcher.onDidCreate(() => this.connect());
