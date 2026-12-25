@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spectra Prism — Canlı Gözlem &amp; Teşhis Paneli</title>
+  <style>
+    :root {
+      --bg: #0e1117; --panel: #161b22; --panel-2: #1c222d; --border: #2b3240;
+      --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+      --ok: #3fb950; --warn: #d29922; --err: #f85149; --purple: #bc8cff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 13px; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 14px; letter-spacing: .3px; }
+    .pill {
+      padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .pill.ok { color: var(--ok); border-color: rgba(63,185,80,.45); }
+    .pill.err { color: var(--err); border-color: rgba(248,81,73,.45); }
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    select, input, button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 9px; font-size: 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+
+    /* Top Timeline */
+    .timeline-bar {
+      padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .timeline-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 4px; font-size: 11px; color: var(--muted);
+    }
+    .legend { display: flex; gap: 12px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    #timeline { width: 100%; height: 68px; display: block; background: #0b0e14; border-radius: 6px; border: 1px solid var(--border); }
+
+    /* Main Split */
+    .workspace {
+      flex: 1; display: grid; grid-template-columns: 270px 1fr; min-height: 0;
+    }
+    .sidebar {
+      border-right: 1px solid var(--border); background: var(--panel);
+      display: flex; flex-direction: column; overflow: auto;
+    }
+    .sec { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .sec h2 { margin: 0 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+    .watch-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 6px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      transition: background 0.35s ease;
+    }
+    .watch-row .k { color: var(--muted); }
+    .watch-row .v { color: var(--text); font-weight: 600; }
+    .watch-row.changed { background: rgba(248, 81, 73, 0.28); }
+    .hooks-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .hook-item {
+      display: flex; align-items: center; gap: 6px; padding: 4px 6px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px;
+      font-size: 12px; cursor: pointer; user-select: none;
+    }
+
+    /* Right Content */
+    .main-pane { display: flex; flex-direction: column; min-height: 0; }
+    .tabs {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab-btns { display: flex; gap: 6px; }
+    .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 4px 10px; }
+    .tab-btn.active { background: var(--panel-2); border-color: var(--border); color: var(--text); }
+    .filter-bar { display: flex; gap: 6px; align-items: center; }
+    .tab-body { flex: 1; overflow: auto; padding: 10px 12px; min-height: 0; }
+    .hidden { display: none !important; }
+
+    /* Anomalies */
+    .anom {
+      background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--warn);
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .anom.error { border-left-color: var(--err); }
+    .anom-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .anom-code { font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: 12px; }
+    .anom.error .anom-code { color: var(--err); }
+    .anom.warning .anom-code { color: var(--warn); }
+    .anom-loc { color: var(--accent); font-family: ui-monospace, Menlo, monospace; font-size: 11px; cursor: pointer; text-decoration: underline; }
+    .anom pre {
+      margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+      white-space: pre-wrap; color: #c9d1d9; line-height: 1.45;
+    }
+
+    /* Events */
+    .ev-row {
+      display: grid; grid-template-columns: 78px 92px 68px 1fr; gap: 8px;
+      padding: 4px 6px; border-bottom: 1px solid rgba(43,50,64,.5);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+    }
+    .ev-cat { font-weight: 700; }
+    .ev-cat.vfs { color: var(--warn); }
+    .ev-cat.ipc { color: var(--accent); }
+    .ev-cat.error { color: var(--err); }
+    .ev-cat.loop { color: var(--purple); }
+    .ev-cat.metrics { color: var(--ok); }
+    .ev-cat.lifecycle { color: var(--muted); }
+
+    /* Rules Table */
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    td input[type="number"] { width: 78px; padding: 3px 6px; }
+    .empty { color: var(--muted); text-align: center; padding: 28px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Spectra Prism</h1>
+      <span id="connPill" class="pill">Bağlanıyor…</span>
+      <span id="appInfo" class="pill">—</span>
+    </div>
+    <div class="controls">
+      <select id="profileSel" title="İzleme Profili">
+        <option value="minimal">minimal</option>
+        <option value="balanced" selected>balanced</option>
+        <option value="performance">performance</option>
+        <option value="deep">deep</option>
+        <option value="custom" disabled>custom</option>
+      </select>
+      <button id="btnExport" class="primary">Dışa Aktar (.json)</button>
+      <button id="btnClear">Temizle</button>
+    </div>
+  </header>
+
+  <section class="timeline-bar">
+    <div class="timeline-head">
+      <span id="metricsLabel">CPU: — % | RAM: — MiB | Thread: —</span>
+      <div class="legend">
+        <span><i class="dot" style="background:#58a6ff"></i>CPU %</span>
+        <span><i class="dot" style="background:#3fb950"></i>RAM MiB</span>
+        <span><i class="dot" style="background:#d29922"></i>VFS</span>
+        <span><i class="dot" style="background:#f85149"></i>Anomali</span>
+      </div>
+    </div>
+    <canvas id="timeline" width="900" height="68"></canvas>
+  </section>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <div class="sec">
+        <h2>Değişkenler &amp; İzleme (Watch)</h2>
+        <div id="watchList"></div>
+      </div>
+      <div class="sec">
+        <h2>Kanca Seçici (Hooks)</h2>
+        <div id="hooksGrid" class="hooks-grid"></div>
+      </div>
+    </aside>
+
+    <main class="main-pane">
+      <div class="tabs">
+        <div class="tab-btns">
+          <button class="tab-btn active" data-tab="anomalies">Anomaliler (<span id="cntAnom">0</span>)</button>
+          <button class="tab-btn" data-tab="events">Olay Akışı (<span id="cntEv">0</span>)</button>
+          <button class="tab-btn" data-tab="rules">Şartlı Kurallar (<span id="cntRule">0</span>)</button>
+        </div>
+        <div class="filter-bar">
+          <select id="catFilter">
+            <option value="">Tüm kategoriler</option>
+            <option value="vfs">vfs</option>
+            <option value="ipc">ipc</option>
+            <option value="error">error</option>
+            <option value="loop">loop</option>
+            <option value="metrics">metrics</option>
+            <option value="lifecycle">lifecycle</option>
+          </select>
+          <input id="searchBox" type="search" placeholder="Filtrele (komut, dosya, kod)…" />
+        </div>
+      </div>
+
+      <div id="tab-anomalies" class="tab-body"><div class="empty">Henüz anomali yok. Uygulamada işlem yapın…</div></div>
+      <div id="tab-events" class="tab-body hidden"><div class="empty">Henüz olay yok.</div></div>
+      <div id="tab-rules" class="tab-body hidden">
+        <table>
+          <thead><tr><th>Etkin</th><th>Kod</th><th>Ad</th><th>Kategori</th><th>Warn</th><th>Error</th><th>Birim</th><th></th></tr></thead>
+          <tbody id="rulesBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const ALL_CATS = ["vfs", "ipc", "error", "loop", "metrics", "lifecycle"];
+    const isVsCode = typeof window.acquireVsCodeApi === "function";
+    const vscode = isVsCode ? window.acquireVsCodeApi() : null;
+
+    const state = {
+      connected: false,
+      status: {},
+      watch: {},
+      anomalies: new Map(),
+      events: [],
+      rules: [],
+      samples: [],       // { ts, cpu, ram }
+      markers: [],       // { ts, color }
+      activeTab: "anomalies",
+    };
+
+    // ---- Transport (VS Code postMessage OR standalone HTTP+SSE) ----
+    const pendingRpc = new Map();
+    let rpcSeq = 1;
+
+    function rpc(method, params = {}) {
+      if (isVsCode) {
+        const id = rpcSeq++;
+        return new Promise((resolve, reject) => {
+          pendingRpc.set(id, { resolve, reject });
+          vscode.postMessage({ type: "rpc", id, method, params });
+        });
+      }
+      return fetch("/api/rpc", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ method, params }),
+      }).then(async (r) => {
+        const j = await r.json();
+        if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+        return j.result;
+      });
+    }
+
+    function openSource(file, line) {
+      if (isVsCode && file) vscode.postMessage({ type: "openFile", file, line: line || 1 });
+    }
+
+    // ---- Watch with change flash ----
+    function updateWatch(next) {
+      const box = document.getElementById("watchList");
+      for (const [k, v] of Object.entries(next)) {
+        const str = v === null || v === undefined ? "—" : String(v);
+        const changed = state.watch[k] !== undefined && state.watch[k] !== str;
+        state.watch[k] = str;
+        let row = box.querySelector(`[data-wk="${k}"]`);
+        if (!row) {
+          row = document.createElement("div");
+          row.className = "watch-row";
+          row.dataset.wk = k;
+          row.innerHTML = `<span class="k">${k}</span><span class="v"></span>`;
+          box.appendChild(row);
+        }
+        row.querySelector(".v").textContent = str;
+        if (changed) {
+          row.classList.remove("changed");
+          void row.offsetWidth;
+          row.classList.add("changed");
+          setTimeout(() => row.classList.remove("changed"), 900);
+        }
+      }
+    }
+
+    // ---- Hooks ----
+    function renderHooks(cats) {
+      const active = cats === "all" ? new Set(ALL_CATS) : new Set(cats || []);
+      const grid = document.getElementById("hooksGrid");
+      grid.innerHTML = "";
+      for (const cat of ALL_CATS) {
+        const lbl = document.createElement("label");
+        lbl.className = "hook-item";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = active.has(cat);
+        cb.onchange = async () => {
+          const chosen = [...grid.querySelectorAll("input:checked")].map((i) => i.dataset.cat);
+          try {
+            const r = await rpc("prism.setCategories", { categories: chosen });
+            applyStatus(r);
+          } catch (e) { console.error(e); }
+        };
+        cb.dataset.cat = cat;
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(cat));
+        grid.appendChild(lbl);
+      }
+    }
+
+    // ---- Timeline Canvas ----
+    function drawTimeline() {
+      const canvas = document.getElementById("timeline");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width = canvas.clientWidth || 900;
+      const h = canvas.height = 68;
+      ctx.clearRect(0, 0, w, h);
+
+      const now = Date.now() / 1000;
+      const span = 60;
+      state.samples = state.samples.filter((s) => s.ts >= now - span - 5);
+      state.markers = state.markers.filter((m) => m.ts >= now - span - 5);
+      const xOf = (t) => Math.max(0, Math.min(w, ((t - (now - span)) / span) * w));
+
+      // Event markers
+      for (const m of state.markers) {
+        const x = xOf(m.ts);
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+
+      if (!state.samples.length) return;
+      const maxRam = Math.max(64, ...state.samples.map((s) => s.ram || 0));
+
+      // RAM line
+      ctx.strokeStyle = "#3fb950"; ctx.lineWidth = 1.6; ctx.beginPath();
+      state.samples.forEach((s, idx) => {
+        const x = xOf(s.ts), y = h - 6 - ((s.ram || 0) / maxRam) * (h - 14);
+        if (state.samples.length === 1) { ctx.arc(x, y, 2.5, 0, Math.PI * 2); }
+        else { idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      });
+      ctx.stroke();
+
+      // CPU line
+      ctx.strokeStyle = "#58a6ff"; ctx.lineWidth = 1.6; ctx.beginPath();
+      state.samples.forEach((s, idx) => {
+        const x = xOf(s.ts), y = h - 6 - (Math.min(100, s.cpu || 0) / 100) * (h - 14);
+        if (state.samples.length === 1) { ctx.arc(x, y, 2.5, 0, Math.PI * 2); }
+        else { idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+      });
+      ctx.stroke();
+    }
+
+    // ---- Render Anomalies / Events / Rules ----
+    function renderAnomalies() {
+      const box = document.getElementById("tab-anomalies");
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const cat = document.getElementById("catFilter").value;
+      const items = [...state.anomalies.values()].reverse().filter(({ anomaly: a, text }) => {
+        if (cat && a.cat !== cat) return false;
+        if (q && !text.toLowerCase().includes(q) && !a.code.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById("cntAnom").textContent = String(state.anomalies.size);
+      if (!items.length) {
+        box.innerHTML = '<div class="empty">Eşleşen anomali yok.</div>';
+        return;
+      }
+      box.innerHTML = "";
+      for (const { anomaly: a, text } of items) {
+        const el = document.createElement("div");
+        el.className = `anom ${a.severity || "warning"}`;
+        const loc = a.site ? `${a.site.file.split("/").pop()}:${a.site.line}` : "";
+        el.innerHTML = `<div class="anom-head">
+          <span class="anom-code">${a.severity}[${a.code}]: ${a.name}${a.count > 1 ? ` ×${a.count}` : ""}</span>
+          <span class="anom-loc">${loc}</span>
+        </div><pre></pre>`;
+        el.querySelector("pre").textContent = text;
+        if (a.site && isVsCode) {
+          el.querySelector(".anom-loc").onclick = () => openSource(a.site.file, a.site.line);
+        }
+        box.appendChild(el);
+      }
+    }
+
+    function renderEvents() {
+      const box = document.getElementById("tab-events");
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const cat = document.getElementById("catFilter").value;
+      document.getElementById("cntEv").textContent = String(state.events.length);
+      const filtered = state.events.filter((ev) => {
+        if (cat && ev.cat !== cat) return false;
+        if (q && !JSON.stringify(ev).toLowerCase().includes(q)) return false;
+        return true;
+      }).slice(-300).reverse();
+      if (!filtered.length) {
+        box.innerHTML = '<div class="empty">Eşleşen olay yok.</div>';
+        return;
+      }
+      box.innerHTML = "";
+      for (const ev of filtered) {
+        const row = document.createElement("div");
+        row.className = "ev-row";
+        const ts = ev.ts ? new Date(ev.ts * 1000).toLocaleTimeString("tr-TR") : "—";
+        const dur = ev.dur_ms !== undefined ? `${ev.dur_ms.toFixed(1)}ms` : "";
+        const detail = Object.entries(ev.f || {}).map(([k, v]) => `${k}=${v}`).join(" ");
+        row.innerHTML = `<span>${ts}</span><span class="ev-cat ${ev.cat || ""}">${ev.cat}.${ev.name}</span><span>${dur}</span><span></span>`;
+        row.lastChild.textContent = detail;
+        box.appendChild(row);
+      }
+    }
+
+    function renderRules() {
+      const body = document.getElementById("rulesBody");
+      document.getElementById("cntRule").textContent = String(state.rules.length);
+      body.innerHTML = "";
+      for (const r of state.rules) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="checkbox" ${r.enabled ? "checked" : ""} /></td>
+          <td><code>${r.code}</code></td>
+          <td>${r.name}</td>
+          <td>${r.cat}</td>
+          <td><input type="number" step="any" value="${r.warn ?? ""}" /></td>
+          <td><input type="number" step="any" value="${r.error ?? ""}" /></td>
+          <td>${r.unit || ""}</td>
+          <td><button>Kaydet</button></td>`;
+        const [cb, wIn, eIn] = tr.querySelectorAll("input");
+        tr.querySelector("button").onclick = async () => {
+          const payload = { code: r.code, enabled: cb.checked };
+          if (wIn.value !== "") payload.warn = parseFloat(wIn.value);
+          if (eIn.value !== "") payload.error = parseFloat(eIn.value);
+          state.rules = await rpc("prism.setRule", payload);
+          renderRules();
+        };
+        body.appendChild(tr);
+      }
+    }
+
+    function applyStatus(st) {
+      if (!st) return;
+      state.status = st;
+      const pill = document.getElementById("connPill");
+      pill.textContent = "Bağlı";
+      pill.className = "pill ok";
+      const app = st.app || {};
+      document.getElementById("appInfo").textContent = `${app.name || "Spectra"} · PID ${app.pid || "?"}`;
+      if (st.profile) document.getElementById("profileSel").value = st.profile;
+      if (st.categories) {
+        renderHooks(st.categories);
+        const metricsOn = st.categories === "all" || st.categories.includes("metrics");
+        if (!metricsOn) {
+          document.getElementById("metricsLabel").textContent =
+            "CPU / RAM: 'metrics' kancası kapalı (Kanca Seçici'den açabilirsiniz)";
+        }
+      }
+      updateWatch({
+        profile: st.profile,
+        anomalies: st.anomalies ?? state.anomalies.size,
+        buffered: st.events_buffered,
+        dropped: st.dropped ?? 0,
+      });
+    }
+
+    function handleIncoming(msg) {
+      if (msg.type === "status") {
+        applyStatus(msg.data);
+      } else if (msg.type === "disconnected") {
+        const pill = document.getElementById("connPill");
+        pill.textContent = msg.reason || "Bağlı değil";
+        pill.className = "pill err";
+      } else if (msg.type === "rules") {
+        state.rules = msg.data || [];
+        renderRules();
+      } else if (msg.type === "anomaly") {
+        const { anomaly, text } = msg.data;
+        state.anomalies.set(anomaly.id, { anomaly, text });
+        state.markers.push({ ts: Date.now() / 1000, color: "#f85149" });
+        if (state.markers.length > 200) state.markers.shift();
+        updateWatch({ anomalies: state.anomalies.size });
+        renderAnomalies();
+        drawTimeline();
+      } else if (msg.type === "events") {
+        const list = msg.data || [];
+        for (const ev of list) {
+          state.events.push(ev);
+          if (state.events.length > 1000) state.events.shift();
+          const ts = ev.ts || Date.now() / 1000;
+          if (ev.cat === "metrics" && ev.f) {
+            const cpu = ev.f.cpu_pct ?? ev.f.cpu ?? 0;
+            const ram = ev.f.rss_mb ?? (ev.f.rss_bytes ? ev.f.rss_bytes / 1048576 : 0);
+            state.samples.push({ ts, cpu, ram });
+            if (state.samples.length > 120) state.samples.shift();
+            document.getElementById("metricsLabel").textContent =
+              `CPU: ${Number(cpu).toFixed(1)} % | RAM: ${Number(ram).toFixed(1)} MiB | Thread: ${ev.f.threads ?? "—"}`;
+            updateWatch({ cpu_pct: Number(cpu).toFixed(1), ram_mb: Number(ram).toFixed(1), threads: ev.f.threads });
+          } else if (ev.cat === "vfs") {
+            state.markers.push({ ts, color: "#d29922" });
+            if (ev.dur_ms !== undefined) updateWatch({ last_vfs_ms: ev.dur_ms.toFixed(2) });
+          } else if (ev.cat === "ipc") {
+            if (ev.dur_ms !== undefined) updateWatch({ last_ipc_ms: ev.dur_ms.toFixed(2), last_cmd: ev.f?.method || ev.name });
+          }
+        }
+        renderEvents();
+        drawTimeline();
+      }
+    }
+
+    // ---- UI Wiring ----
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.activeTab = btn.dataset.tab;
+        ["anomalies", "events", "rules"].forEach((t) => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== state.activeTab);
+        });
+      };
+    });
+    document.getElementById("catFilter").onchange = () => { renderAnomalies(); renderEvents(); };
+    document.getElementById("searchBox").oninput = () => { renderAnomalies(); renderEvents(); };
+    document.getElementById("profileSel").onchange = async (e) => {
+      try { applyStatus(await rpc("prism.setProfile", { profile: e.target.value })); } catch (err) { console.error(err); }
+    };
+    document.getElementById("btnClear").onclick = () => {
+      state.anomalies.clear(); state.events = []; state.markers = [];
+      renderAnomalies(); renderEvents(); drawTimeline();
+    };
+    document.getElementById("btnExport").onclick = async () => {
+      try {
+        const res = await rpc("prism.export", {});
+        updateWatch({ last_export: res.path ? res.path.split("/").pop() : "ok" });
+      } catch (err) { console.error(err); }
+    };
+
+    // ---- Boot ----
+    if (isVsCode) {
+      window.addEventListener("message", (ev) => {
+        const m = ev.data;
+        if (m.type === "rpcResult" && pendingRpc.has(m.id)) {
+          const { resolve, reject } = pendingRpc.get(m.id);
+          pendingRpc.delete(m.id);
+          m.error ? reject(new Error(m.error)) : resolve(m.result);
+        } else {
+          handleIncoming(m);
+        }
+      });
+      vscode.postMessage({ type: "ready" });
+    } else {
+      const es = new EventSource("/api/stream");
+      es.onmessage = (ev) => { try { handleIncoming(JSON.parse(ev.data)); } catch {} };
+      es.onerror = () => handleIncoming({ type: "disconnected", reason: "Yeniden bağlanıyor…" });
+      Promise.all([rpc("prism.status"), rpc("prism.rules")])
+        .then(([st, rules]) => { applyStatus(st); state.rules = rules; renderRules(); })
+        .catch(() => {});
+    }
+    setInterval(drawTimeline, 1000);
+  </script>
+</body>
+</html>

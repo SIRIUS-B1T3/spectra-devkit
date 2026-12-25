@@ -1,0 +1,196 @@
+{
+  "name": "spectra-devkit",
+  "displayName": "Spectra",
+  "description": "Spectra masaüstü framework'ü için editör içi araç motoru: görsel ayarlar, Debug/Release derleme, Başlat/Durdur, IntelliSense, Git/CI.",
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "publisher": "spectra",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "spectra",
+    "webview",
+    "desktop",
+    "nuitka"
+  ],
+  "activationEvents": [
+    "workspaceContains:spectra.config.json"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "spectra.start",
+        "title": "Spectra: Başlat (dev)",
+        "icon": "$(play)"
+      },
+      {
+        "command": "spectra.stop",
+        "title": "Spectra: Durdur",
+        "icon": "$(stop)"
+      },
+      {
+        "command": "spectra.buildDebug",
+        "title": "Spectra: Derle (Debug)",
+        "icon": "$(tools)"
+      },
+      {
+        "command": "spectra.buildRelease",
+        "title": "Spectra: Derle (Release)",
+        "icon": "$(package)"
+      },
+      {
+        "command": "spectra.openSettings",
+        "title": "Spectra: Ayarlar…",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "spectra.setProfile",
+        "title": "Spectra: Derleme profili seç…"
+      },
+      {
+        "command": "spectra.newProject",
+        "title": "Spectra: Yeni proje…"
+      },
+      {
+        "command": "spectra.runCi",
+        "title": "Spectra: CI iş akışı üret (GitHub Actions)"
+      },
+      {
+        "command": "spectra.runTypegen",
+        "title": "Spectra: Tip tanımlarını yenile (typegen)"
+      },
+      {
+        "command": "spectra.runDoctor",
+        "title": "Spectra: Ortamı denetle (doctor)"
+      },
+      {
+        "command": "spectra.prismOpenPanel",
+        "title": "Spectra Prism: Canlı Paneli Aç"
+      },
+      {
+        "command": "spectra.prismShow",
+        "title": "Spectra Prism: Anomalileri göster"
+      },
+      {
+        "command": "spectra.prismClear",
+        "title": "Spectra Prism: Anomalileri temizle"
+      },
+      {
+        "command": "spectra.prismSetProfile",
+        "title": "Spectra Prism: İzleme profili seç…"
+      },
+      {
+        "command": "spectra.prismExport",
+        "title": "Spectra Prism: Oturumu dışa aktar"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "spectra.start",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.stop",
+          "when": "spectra.hasProject && spectra.devRunning"
+        },
+        {
+          "command": "spectra.buildDebug",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.buildRelease",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.openSettings",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.setProfile",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.runCi",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.runTypegen",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.runDoctor",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.prismShow",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.prismClear",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.prismSetProfile",
+          "when": "spectra.hasProject"
+        },
+        {
+          "command": "spectra.prismExport",
+          "when": "spectra.hasProject"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "spectra.openSettings",
+          "when": "resourceFilename == spectra.config.json",
+          "group": "spectra"
+        }
+      ]
+    },
+    "jsonValidation": [
+      {
+        "fileMatch": "spectra.config.json",
+        "url": "./schemas/spectra.schema.json"
+      }
+    ],
+    "configuration": {
+      "title": "Spectra",
+      "properties": {
+        "spectra.cliPath": {
+          "type": "string",
+          "default": "spectra",
+          "description": "`spectra` komutunun yolu. PATH'te değilse tam yol verin (ör. proje .venv'i içindeki spectra)."
+        },
+        "spectra.defaultProfile": {
+          "type": "string",
+          "enum": [
+            "debug",
+            "release"
+          ],
+          "default": "debug",
+          "description": "Durum çubuğunda ve 'Spectra: Başlat'ta varsayılan derleme profili."
+        },
+        "spectra.prism.inspectOnStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "'Başlat' (spectra dev) Prism'i de açsın (`--inspect`). Anomaliler Problems paneline düşer."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}

@@ -1,0 +1,72 @@
+body {
+  font-family: var(--vscode-font-family);
+  color: var(--vscode-foreground);
+  padding: 0 24px 40px;
+  max-width: 760px;
+}
+h1 { font-size: 1.3em; margin-top: 20px; }
+.status { font-size: 0.85em; color: var(--vscode-descriptionForeground); margin-bottom: 16px; }
+.status.saved { color: var(--vscode-terminal-ansiGreen, #4caf50); }
+.status.saving { color: var(--vscode-descriptionForeground); }
+
+section.group {
+  border: 1px solid var(--vscode-panel-border, #454545);
+  border-radius: 6px;
+  margin-bottom: 18px;
+  padding: 2px 18px 16px;
+  background: var(--vscode-sideBar-background, transparent);
+}
+section.group > h2 {
+  font-size: 1em;
+  font-weight: 600;
+  border-bottom: 1px solid var(--vscode-panel-border, #454545);
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+section.group > p.desc { color: var(--vscode-descriptionForeground); font-size: 0.85em; margin-top: -8px; margin-bottom: 14px; }
+
+.row {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.row label { font-size: 0.9em; }
+.row .hint { grid-column: 2; font-size: 0.78em; color: var(--vscode-descriptionForeground); margin-top: 2px; }
+
+input[type="text"], input[type="number"], select {
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 3px;
+  padding: 4px 8px;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--vscode-font-family);
+}
+input[type="checkbox"] { transform: scale(1.1); margin-right: 6px; }
+.checkrow { display: flex; align-items: center; gap: 6px; }
+
+.browse-row { display: flex; gap: 6px; }
+.browse-row input { flex: 1; }
+button {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border: none;
+  border-radius: 3px;
+  padding: 5px 12px;
+  cursor: pointer;
+  font-family: var(--vscode-font-family);
+}
+button:hover { background: var(--vscode-button-hoverBackground); }
+button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+button.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.subhead { font-weight: 600; font-size: 0.85em; margin: 10px 0 6px; color: var(--vscode-descriptionForeground); text-transform: uppercase; letter-spacing: 0.04em; }
+
+#ciResult { margin-top: 10px; font-size: 0.85em; white-space: pre-wrap; }
