@@ -58,13 +58,37 @@
   const buildBtn = document.getElementById("quickBuild");
   if (buildBtn) buildBtn.addEventListener("click", () => vscode.postMessage({ type: "build" }));
 
+  function triggerPackage() {
+    const resEl = document.getElementById("packageResult");
+    if (resEl) resEl.textContent = "Derleniyor ve paketleniyor… (çıktı panelini izleyebilirsiniz)";
+    const locked = !!(document.getElementById("pkgLocked") && document.getElementById("pkgLocked").checked);
+    vscode.postMessage({ type: "package", locked });
+  }
+  const pkgBtn = document.getElementById("runPackage");
+  if (pkgBtn) pkgBtn.addEventListener("click", triggerPackage);
+  const quickPkgBtn = document.getElementById("quickPackage");
+  if (quickPkgBtn) quickPkgBtn.addEventListener("click", triggerPackage);
+  const openOutBtn = document.getElementById("openOutput");
+  if (openOutBtn) openOutBtn.addEventListener("click", () => vscode.postMessage({ type: "openOutput" }));
+
   window.addEventListener("message", (event) => {
     const msg = event.data;
-    if (msg.type === "init") { fill(msg.config); setStatus("Yüklendi"); }
+    if (msg.type === "init") {
+      fill(msg.config);
+      if (msg.platform) {
+        const pEl = document.getElementById("platformInfo");
+        if (pEl) pEl.value = `${msg.platform.os} (${msg.platform.arch}) → ${msg.platform.ext}`;
+      }
+      setStatus("Yüklendi");
+    }
     else if (msg.type === "saved") setStatus("Kaydedildi ✓", "saved");
     else if (msg.type === "saveError") setStatus("Kaydedilemedi: " + msg.message, "");
     else if (msg.type === "browsed") { const el = document.querySelector(`[data-path="${msg.targetPath}"]`); if (el) { el.value = msg.value; sendChange(el); } }
     else if (msg.type === "ciResult") document.getElementById("ciResult").textContent = msg.message;
+    else if (msg.type === "packageResult") {
+      const resEl = document.getElementById("packageResult");
+      if (resEl) resEl.textContent = msg.message;
+    }
   });
 
   vscode.postMessage({ type: "ready" });

@@ -31,9 +31,20 @@ export class SpectraSettingsPanel {
 
   private async onMessage(msg: any): Promise<void> {
     switch (msg.type) {
-      case "ready":
-        this.panel.webview.postMessage({ type: "init", config: readConfig(this.root) });
+      case "ready": {
+        const hostMap: Record<string, { label: string; ext: string }> = {
+          linux: { label: "Linux", ext: ".tar.gz" },
+          win32: { label: "Windows", ext: ".zip" },
+          darwin: { label: "macOS", ext: ".tar.gz" },
+        };
+        const h = hostMap[process.platform] || { label: process.platform, ext: ".tar.gz" };
+        this.panel.webview.postMessage({
+          type: "init",
+          config: readConfig(this.root),
+          platform: { os: h.label, arch: process.arch, ext: h.ext },
+        });
         break;
+      }
       case "set": {
         try {
           const cfg = readConfig(this.root);
@@ -58,8 +69,27 @@ export class SpectraSettingsPanel {
         const code = await this.cli.run(["ci", "github"], "ci");
         this.panel.webview.postMessage({
           type: "ciResult",
-          message: code === 0 ? "✔ .github/workflows/spectra-build.yml üretildi/güncellendi." : `⚠ Başarısız (kod ${code}). Ayrıntı için çıktı paneline bakın.`,
+          message: code === 0 ? "✔ .github/workflows/build.yml üretildi/güncellendi." : `⚠ Başarısız (kod ${code}). Ayrıntı için çıktı paneline bakın.`,
         });
+        break;
+      }
+      case "package": {
+        const args = ["build", "--archive"];
+        if (msg.locked) args.push("--locked");
+        const code = await this.cli.run(args, "package");
+        const cfg = readConfig(this.root) as any;
+        const outDir = cfg?.build?.output || "dist-app";
+        this.panel.webview.postMessage({
+          type: "packageResult",
+          ok: code === 0,
+          message: code === 0 ? `✔ Paket oluşturuldu → ${outDir}/` : `⚠ Paketleme başarısız (kod ${code}). Çıktı paneline bakın.`,
+        });
+        break;
+      }
+      case "openOutput": {
+        const cfg = readConfig(this.root) as any;
+        const outDir = path.resolve(this.root, cfg?.build?.output || "dist-app");
+        vscode.env.openExternal(vscode.Uri.file(outDir));
         break;
       }
       case "start":
@@ -138,6 +168,24 @@ export class SpectraSettingsPanel {
 </section>
 
 <section class="group">
+  <h2>🎁 Paketleme ve Dağıtım</h2>
+  <p class="desc">Bulunduğunuz işletim sistemi için dağıtıma hazır arşiv paketi (<code>spectra build --archive</code>) üretir.</p>
+  <div class="row"><label>Hedef sistem</label><input type="text" id="platformInfo" readonly value="Algılanıyor…"></div>
+  <div class="row"><label>Kaynak gömme</label>
+    <select data-path="build.embed" data-default="module">
+      <option value="module">module (varsayılan — tüm platformlar ve onefile)</option>
+      <option value="append">append (Linux/Windows standalone — Base64 yok, daha hızlı)</option>
+    </select></div>
+  <div class="row checkrow"><input type="checkbox" data-path="build.upx" id="buildUpx"><label for="buildUpx">UPX ile ikili boyutunu küçült (sistemde <code>upx</code> kuruluysa)</label></div>
+  <div class="row checkrow"><input type="checkbox" id="pkgLocked"><label for="pkgLocked">Kilitli modülleri zorunlu tut (<code>--locked</code>)</label></div>
+  <div class="row" style="gap: 8px; flex-wrap: wrap;">
+    <button id="runPackage">🎁 Derle ve Paketle (Bu Sistem İçin)</button>
+    <button class="secondary" id="openOutput">📂 Çıktı Klasörünü Aç</button>
+  </div>
+  <div id="packageResult"></div>
+</section>
+
+<section class="group">
   <h2>🔑 İmzalama</h2>
   <p class="desc">Yalnız derlediğiniz platformun bölümü okunur; boşsa imzalama atlanır (derleme çökmez).</p>
   <div class="subhead">Windows (signtool)</div>
@@ -157,7 +205,7 @@ export class SpectraSettingsPanel {
 <section class="group">
   <h2>🐙 Git / CI</h2>
   <p class="desc">Her platformu KENDİ runner'ında derleyen bir GitHub Actions iş akışı üretir (Nuitka/PyInstaller çapraz derleme yapmaz).</p>
-  <button id="runCi">.github/workflows/spectra-build.yml üret</button>
+  <button id="runCi">.github/workflows/build.yml üret</button>
   <div id="ciResult"></div>
 </section>
 
@@ -165,6 +213,7 @@ export class SpectraSettingsPanel {
   <h2>🚀 Hızlı erişim</h2>
   <button id="quickStart">▶ Başlat (dev)</button>
   <button class="secondary" id="quickBuild">📦 Şimdi derle</button>
+  <button class="secondary" id="quickPackage">🎁 Derle ve paketle</button>
 </section>
 
 <script nonce="${nonce}" src="${js}"></script>

@@ -74,6 +74,7 @@ function setupProject(context: vscode.ExtensionContext, root: string): void {
     vscode.commands.registerCommand("spectra.buildDebug", () => { statusBar!.setProfile("debug"); vscode.commands.executeCommand("setContext", "spectra.profile", "debug"); applyProfile(root, "debug"); build(); }),
     vscode.commands.registerCommand("spectra.buildRelease", () => { statusBar!.setProfile("release"); vscode.commands.executeCommand("setContext", "spectra.profile", "release"); applyProfile(root, "release"); build(); }),
     vscode.commands.registerCommand("spectra.buildCurrentProfile", () => { applyProfile(root, statusBar!.profile); build(); }),
+    vscode.commands.registerCommand("spectra.packageApp", () => { applyProfile(root, statusBar!.profile); cli!.run(["build", "--archive"], "package"); }),
     vscode.commands.registerCommand("spectra.runCi", () => cli!.run(["ci", "github"], "ci")),
     vscode.commands.registerCommand("spectra.runTypegen", () => cli!.run(["typegen"], "typegen")),
     vscode.commands.registerCommand("spectra.runDoctor", () => cli!.run(["doctor"], "doctor")),
