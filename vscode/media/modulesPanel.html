@@ -117,16 +117,21 @@
       list.innerHTML = rows.map((m) => {
         const inst = instMap.get(m.id);
         const upd = outMap.get(m.id);
+        const isBuiltin = inst && inst.source === "builtin";
         const badges = [];
         if (m.latest) badges.push(`<span class="badge">v${esc(m.latest)}</span>`);
-        if (inst) badges.push(`<span class="badge inst">kurulu: v${esc(inst.version)}</span>`);
+        if (isBuiltin) {
+          badges.push(`<span class="badge inst">yerleşik: v${esc(inst.version)}</span>`);
+        } else if (inst) {
+          badges.push(`<span class="badge inst">kurulu: v${esc(inst.version)}</span>`);
+        }
         if (upd) badges.push(`<span class="badge upd">güncelleme: v${esc(upd.latest)}</span>`);
         let btns = "";
         if (!inst) {
           btns = `<button class="primary" data-act="add" data-id="${esc(m.id)}" data-ver="${esc(m.latest)}">Kur</button>`;
         } else {
           if (upd) btns += `<button class="primary" data-act="add" data-id="${esc(m.id)}" data-ver="${esc(upd.latest)}">Güncelle</button>`;
-          btns += `<button class="danger" data-act="remove" data-id="${esc(m.id)}">Kaldır</button>`;
+          if (!isBuiltin) btns += `<button class="danger" data-act="remove" data-id="${esc(m.id)}">Kaldır</button>`;
         }
         return `<div class="card">
           <div class="meta">

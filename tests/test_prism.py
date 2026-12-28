@@ -319,6 +319,15 @@ if __name__ == "__main__":
         self.assertEqual((Path(a["site"]["file"]).name, a["site"]["func"]), ("main.py", "slow"))
         self.assertIn("def slow()", res[0]["text"])                              # dekoratör değil, def satırı
 
+    def test_ui_error_triggers_p0302(self):
+        p = self.prism(server=False)
+        probe.emit(
+            "error", "ui-exception",
+            site={"file": "app.js", "line": 42, "func": "onClick"},
+            kind="error", message="ReferenceError: x is not defined", source="app.js", line=42, col=5,
+        )
+        self.assertTrue(wait_for(lambda: any(a["code"] == "P0302" for a in list(p.anomalies)), 3))
+
 
 if __name__ == "__main__":
     unittest.main()
